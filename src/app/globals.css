@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/*
+ * Clippy design tokens.
+ * Dark charcoal neutrals, one restrained indigo accent, semantic status colours.
+ * Use these via Tailwind utilities: bg-surface, text-fg-muted, border-line, bg-accent …
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-bg: #09090b;
+  --color-surface: #101012;
+  --color-elevated: #16161a;
+  --color-hover: #1c1c21;
+  --color-active: #232329;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+
+  --color-fg: #ededef;
+  --color-fg-muted: #a0a0ab;
+  --color-fg-subtle: #6c6c76;
+
+  --color-accent: #7c7ff5;
+  --color-accent-hover: #8e91f8;
+  --color-accent-soft: rgb(124 127 245 / 0.12);
+  --color-accent-fg: #ffffff;
+
+  --color-success: #3fb97c;
+  --color-success-soft: rgb(63 185 124 / 0.12);
+  --color-warning: #e2a64b;
+  --color-warning-soft: rgb(226 166 75 / 0.12);
+  --color-danger: #e5484d;
+  --color-danger-soft: rgb(229 72 77 / 0.12);
+  --color-info: #5ea2ef;
+  --color-info-soft: rgb(94 162 239 / 0.12);
+
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.06), 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-left: slide-in-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.97) translateY(4px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(16px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: rgb(124 127 245 / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(124 127 245 / 0.7);
+    outline-offset: 2px;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.1) transparent;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
