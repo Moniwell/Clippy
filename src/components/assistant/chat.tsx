@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUp, Check, Mic, Trash2 } from "lucide-react";
 import { db, getState, useAppState } from "@/lib/store/store";
@@ -12,6 +12,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { DemoBadge } from "@/components/ui/misc";
 import { toast } from "@/components/ui/overlay";
+import { VoiceMode } from "./voice-mode";
 
 export function ChatView({ variant = "panel", onNavigate }: { variant?: "panel" | "page"; onNavigate?: () => void }) {
   const s = useAppState();
@@ -21,6 +22,7 @@ export function ChatView({ variant = "panel", onNavigate }: { variant?: "panel" 
   const messages = s.chats[s.activeWorkspaceId] ?? [];
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const inEditor = /^\/projects\/(?!new)[^/]+$/.test(pathname);
@@ -78,6 +80,7 @@ export function ChatView({ variant = "panel", onNavigate }: { variant?: "panel" 
   };
 
   const suggestions = suggestedCommands(s, inEditor);
+  const closeVoice = useCallback(() => setVoiceOpen(false), []);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -172,9 +175,9 @@ export function ChatView({ variant = "panel", onNavigate }: { variant?: "panel" 
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Voice input (coming soon)"
-              title="Voice input — coming soon"
-              onClick={() => toast("Voice input isn't connected yet", { tone: "info", description: "The microphone is a placeholder in this prototype." })}
+              aria-label="Open voice chat"
+              title="Voice chat (preview)"
+              onClick={() => setVoiceOpen(true)}
             >
               <Mic />
             </Button>
@@ -184,6 +187,11 @@ export function ChatView({ variant = "panel", onNavigate }: { variant?: "panel" 
           </form>
         </div>
       </div>
+      <VoiceMode
+        open={voiceOpen}
+        onClose={closeVoice}
+        caption={[...messages].reverse().find((m) => m.role === "assistant")?.content ?? "Clippy is ready. What are we working on today?"}
+      />
     </div>
   );
 }
