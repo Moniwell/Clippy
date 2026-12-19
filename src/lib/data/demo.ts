@@ -10,7 +10,7 @@ export const DEMO_VIDEO_URL = "/demo/clippy-demo.mp4";
 export const DEMO_POSTER = "/demo/clippy-demo-poster.jpg";
 
 export function demoSource(fileName = "creator-loop-ep42.mp4"): ProjectSource {
-  return { kind: "demo", url: DEMO_VIDEO_URL, fileName, duration: 240, sizeBytes: 2_310_000 };
+  return { kind: "demo", url: DEMO_VIDEO_URL, fileName, duration: 240, sizeBytes: 1935578 };
 }
 
 interface DemoSuggestion {

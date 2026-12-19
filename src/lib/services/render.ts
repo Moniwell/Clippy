@@ -44,11 +44,13 @@ const OUTPUT: Record<AspectRatio, [number, number]> = {
 function pickMime(): { mimeType: string; extension: "mp4" | "webm"; format: "MP4" | "WebM" } | null {
   if (typeof MediaRecorder === "undefined") return null;
   const candidates: [string, "mp4" | "webm", "MP4" | "WebM"][] = [
+    // H.264 MP4 plays everywhere; prefer it when the browser can encode it.
     ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "mp4", "MP4"],
-    ["video/mp4", "mp4", "MP4"],
+    ["video/mp4;codecs=avc1.42E01E", "mp4", "MP4"],
     ["video/webm;codecs=vp9,opus", "webm", "WebM"],
     ["video/webm;codecs=vp8,opus", "webm", "WebM"],
     ["video/webm", "webm", "WebM"],
+    ["video/mp4", "mp4", "MP4"], // e.g. Safari
   ];
   for (const [m, ext, f] of candidates) if (MediaRecorder.isTypeSupported(m)) return { mimeType: m, extension: ext, format: f };
   return null;

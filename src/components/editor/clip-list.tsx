@@ -77,6 +77,8 @@ export function ClipList({
                 <div className="mt-1.5">
                   {c.origin === "demo_suggestion" ? (
                     <DemoBadge>Demo suggestion</DemoBadge>
+                  ) : c.origin === "ai_suggestion" ? (
+                    <span className="text-[11px] text-accent">AI suggestion</span>
                   ) : c.origin === "placeholder" ? (
                     <span className="text-[11px] text-fg-subtle">Placeholder — trim manually</span>
                   ) : (

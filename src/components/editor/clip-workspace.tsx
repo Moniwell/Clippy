@@ -17,12 +17,13 @@ import {
   VolumeX,
   FolderX,
 } from "lucide-react";
-import { db, useAppState } from "@/lib/store/store";
+import { db, getState, useAppState } from "@/lib/store/store";
 import { askClippy } from "@/lib/store/ui";
 import { setEditorBridge } from "@/lib/services/assistant";
 import { analysis, placeholderClips } from "@/lib/services/analysis";
 import { readVideoMetadata, storage, validateVideoFile } from "@/lib/services/storage";
 import { ASPECT_VALUE } from "@/lib/captions";
+import { useMediaQuery } from "@/lib/use-media-query";
 import type { Clip } from "@/lib/types";
 import { clamp, cn, formatTime, pluralize, uid } from "@/lib/utils";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -57,6 +58,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
   const [finding, setFinding] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
+  const isDesktop = useMediaQuery("(min-width: 1280px)");
   const videoRef = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -75,7 +77,8 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
     (id: string) => {
       setSelectedId(id);
       setPatch({});
-      const c = project?.clips.find((x) => x.id === id);
+      // read the latest store so freshly added clips can be selected and seeked to
+      const c = getState()?.projects.find((p) => p.id === projectId)?.clips.find((x) => x.id === id);
       const v = videoRef.current;
       if (c && v) {
         v.pause();
@@ -83,7 +86,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
         setTime(c.start);
       }
     },
-    [project?.clips],
+    [projectId],
   );
 
   const selectClip = useCallback(
@@ -209,8 +212,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
       updatedAt: ts,
     };
     db.addClips(project.id, [c]);
-    setSelectedId(c.id);
-    setPatch({});
+    doSelect(c.id);
     setLeftTab("clips");
     setMobileTab("edit");
     toast("Clip added", { description: `${formatTime(start)}–${formatTime(end)}. Drag the handles to adjust.` });
@@ -331,7 +333,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
   );
 
   return (
-    <div className="flex min-h-full flex-col lg:h-full">
+    <div className="flex min-h-full flex-col xl:h-full">
       {/* header */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5">
         <ButtonLink href="/projects" variant="ghost" size="icon-sm" aria-label="Back to projects">
@@ -366,12 +368,12 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[272px_minmax(0,1fr)_316px]">
+      <div className="grid min-h-0 flex-1 xl:grid-cols-[248px_minmax(0,1fr)_300px] 2xl:grid-cols-[280px_minmax(0,1fr)_320px]">
         {/* clip list (desktop) */}
-        <aside className="hidden min-h-0 flex-col border-r border-line lg:flex">{leftPanel}</aside>
+        {isDesktop && <aside className="flex min-h-0 flex-col border-r border-line">{leftPanel}</aside>}
 
         {/* stage */}
-        <section className="flex min-w-0 flex-col">
+        <section className="@container flex min-w-0 flex-col">
           <Stage aspect={aspect}>
             {video.status === "loading" ? (
               <Skeleton className="h-full w-full rounded-none" />
@@ -418,7 +420,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
             <Button variant="ghost" size="icon" aria-label="Forward 5 seconds" onClick={() => seek(time + 5)} disabled={video.status !== "ready"}>
               <RotateCw />
             </Button>
-            <span className="ml-2 text-xs text-fg-muted tabular">
+            <span className="ml-2 text-xs whitespace-nowrap text-fg-muted tabular">
               {formatTime(time, true)} <span className="text-fg-subtle">/ {formatTime(duration)}</span>
             </span>
             <div className="ml-auto flex items-center gap-1">
@@ -428,7 +430,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
                   size="sm"
                   value={clip.aspect}
                   onChange={(v) => update({ aspect: v })}
-                  className="mr-1 hidden sm:inline-flex"
+                  className="mr-1 hidden @[520px]:inline-flex"
                   options={[
                     { value: "9:16", label: "9:16" },
                     { value: "1:1", label: "1:1" },
@@ -449,7 +451,7 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
           <div className="border-t border-line px-3 pt-2 pb-4 sm:px-4">
             <div className="mb-1 flex items-center justify-between">
               <span className="text-xs font-medium text-fg-muted">Timeline</span>
-              <button className="inline-flex items-center gap-1.5 text-xs text-fg-subtle hover:text-fg" onClick={() => askClippy("Find the best moments in this video")}>
+              <button className="hidden items-center gap-1.5 text-xs text-fg-subtle hover:text-fg @[420px]:inline-flex" onClick={() => askClippy("Find the best moments in this video")}>
                 <Sparkles className="size-3 text-accent" />
                 Ask Clippy about this video
               </button>
@@ -469,7 +471,8 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
           </div>
 
           {/* mobile / tablet panels */}
-          <div className="border-t border-line lg:hidden">
+          {!isDesktop && (
+          <div className="border-t border-line">
             <div className="flex gap-1 border-b border-line p-2">
               {(["edit", "clips"] as const).map((t) => (
                 <button
@@ -483,10 +486,11 @@ export function ClipWorkspace({ projectId, initialClipId }: { projectId: string;
             </div>
             {mobileTab === "edit" ? <div className="min-h-[420px]">{inspector}</div> : <div className="flex max-h-[70vh] min-h-[300px] flex-col">{leftPanel}</div>}
           </div>
+          )}
         </section>
 
         {/* inspector (desktop) */}
-        <aside className="hidden min-h-0 border-l border-line lg:block">{inspector}</aside>
+        {isDesktop && <aside className="min-h-0 border-l border-line">{inspector}</aside>}
       </div>
 
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} project={project} clip={clip} videoUrl={video.status === "ready" ? video.url : null} />
@@ -575,7 +579,7 @@ function Stage({ aspect, children }: { aspect: keyof typeof ASPECT_VALUE; childr
   }
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.025),transparent_70%)] p-4 sm:p-6">
-      <div ref={ref} className="flex h-[min(58vh,620px)] w-full items-center justify-center lg:h-full lg:min-h-[320px]">
+      <div ref={ref} className="flex h-[min(58vh,620px)] w-full items-center justify-center xl:h-full xl:min-h-[320px]">
         {box && (
           <div
             className="relative overflow-hidden rounded-lg bg-black shadow-pop ring-1 ring-white/10 transition-[width,height] duration-300 ease-out"

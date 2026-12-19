@@ -31,7 +31,7 @@ export interface EditingPreferences {
 }
 
 /** Where a clip came from — kept explicit so demo data is never mistaken for AI output. */
-export type ClipOrigin = "demo_suggestion" | "placeholder" | "manual";
+export type ClipOrigin = "ai_suggestion" | "demo_suggestion" | "placeholder" | "manual";
 
 export interface Clip {
   id: string;

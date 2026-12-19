@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Clip } from "@/lib/types";
 import { clamp, cn, formatTime } from "@/lib/utils";
 
 const MIN_LEN = 1;
 
-function tickStep(duration: number) {
-  const target = duration / 8;
-  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800];
-  return steps.find((s) => s >= target) ?? 3600;
+/** Picks a ruler interval that keeps labels at least ~64px apart. */
+function tickStep(duration: number, width: number) {
+  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+  return steps.find((s) => (s / duration) * width >= 64) ?? 3600;
 }
 
 /**
@@ -36,6 +36,14 @@ export function Timeline({
   onRangeChange: (start: number, end: number) => void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(600);
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [drag, setDrag] = useState<null | { kind: "start" | "end" | "move" | "seek"; originX: number; start: number; end: number }>(null);
   const pct = (t: number) => `${(clamp(t, 0, duration) / duration) * 100}%`;
 
@@ -65,7 +73,7 @@ export function Timeline({
     setDrag({ kind, originX: e.clientX, start: selectedRange?.start ?? 0, end: selectedRange?.end ?? 0 });
   };
 
-  const step = tickStep(duration);
+  const step = tickStep(duration, width);
   const ticks = Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step);
 
   const nudge = (e: React.KeyboardEvent, kind: "start" | "end") => {
@@ -81,7 +89,7 @@ export function Timeline({
     <div className="select-none">
       <div className="relative mb-1 h-4 text-[10px] text-fg-subtle tabular">
         {ticks.map((t) => (
-          <span key={t} className="absolute -translate-x-1/2 first:translate-x-0" style={{ left: pct(t) }}>
+          <span key={t} className={cn("absolute", t === 0 ? "" : t / duration > 0.97 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: pct(t) }}>
             {formatTime(t)}
           </span>
         ))}

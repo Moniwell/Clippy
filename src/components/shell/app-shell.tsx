@@ -47,10 +47,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {showPanel && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/50 animate-fade-in xl:hidden" onClick={() => setUI({ assistantOpen: false })} />
+          <div className="fixed inset-0 z-40 bg-black/40 animate-fade-in min-[1600px]:hidden" onClick={() => setUI({ assistantOpen: false })} />
           <aside
             aria-label="Clippy AI assistant"
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[400px] flex-col border-l border-line bg-surface shadow-pop animate-slide-in-right xl:static xl:z-auto xl:w-[380px] xl:shadow-none"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[400px] flex-col border-l border-line bg-surface shadow-pop animate-slide-in-right min-[1600px]:static min-[1600px]:z-auto min-[1600px]:w-[380px] min-[1600px]:shadow-none"
           >
             <div className="relative flex min-h-0 flex-1 flex-col">
               <Button
@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <X />
               </Button>
-              <ChatView onNavigate={() => window.innerWidth < 1280 && setUI({ assistantOpen: false })} />
+              <ChatView onNavigate={() => window.innerWidth < 1600 && setUI({ assistantOpen: false })} />
             </div>
           </aside>
         </>
