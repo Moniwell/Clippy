@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clippy orb states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#09090b}
+a{color:#a0a0ab}a:hover{color:#ededef}
+.orb{position:relative;width:var(--s);height:var(--s)}
+.art{position:absolute;inset:-22%;width:144%;height:144%;overflow:visible;transition:filter .8s,opacity .8s}
+.s-muted .art{filter:grayscale(1) brightness(.55);opacity:.7}
+@media (prefers-reduced-motion:reduce){.art{transition:none}}
+</style>
+</helmet>
+<div style="width: 1600px; height: 600px; box-sizing: border-box; padding: 56px 64px; background: #09090b; color: #ededef; font-family: Geist, Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 24px">
+    <h1 style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 600">Folds of light, six states</h1>
+    <p style="margin: 0; font-size: 15px; color: #a0a0ab; max-width: 560px">Two glassy ribbons, mint and violet, that change shape with every state and morph from one into the next.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px">
+    <sc-for list="{{states}}" as="it" hint-placeholder-count="6">
+      <div style="display: flex; flex-direction: column; gap: 16px; padding: 28px 22px 24px; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; background: #101012">
+        <div style="height: 200px; display: flex; align-items: center; justify-content: center">
+          <div class="orb s-{{it.key}}" style="--s: 120px" role="img" aria-label="Orb, {{it.name}}">
+<svg class="art" viewBox="0 0 200 200" aria-hidden="true">
+<defs>
+<clipPath id="cA{{it.n}}"><path d="{{it.sh.a}}"></path></clipPath><clipPath id="cB{{it.n}}"><path d="{{it.sh.b}}"></path></clipPath><clipPath id="cC{{it.n}}"><path d="{{it.sh.c}}"></path></clipPath>
+<linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{{pal.a1}}"></stop><stop offset=".4" stop-color="{{pal.a2}}"></stop><stop offset="1" stop-color="{{pal.a3}}"></stop></linearGradient>
+<linearGradient id="gB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{pal.b1}}"></stop><stop offset=".55" stop-color="{{pal.b2}}"></stop><stop offset="1" stop-color="{{pal.b3}}"></stop></linearGradient>
+<filter id="rim" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+</defs>
+<g filter="url(#glow)">
+<path d="{{it.sh.a}}" fill="{{pal.aDark}}" fill-opacity=".6"></path><path d="{{it.sh.a}}" fill="url(#gA)" fill-opacity=".12"></path><path d="{{it.sh.a}}" fill="none" stroke="url(#gA)" stroke-width="13" clip-path="url(#cA{{it.n}})" filter="url(#rim)"></path><path d="{{it.sh.a}}" fill="none" stroke="{{pal.a1}}" stroke-opacity=".35" stroke-width=".5"></path>
+<path d="{{it.sh.b}}" fill="{{pal.bDark}}" fill-opacity=".55"></path><path d="{{it.sh.b}}" fill="url(#gB)" fill-opacity=".12"></path><path d="{{it.sh.b}}" fill="none" stroke="url(#gB)" stroke-width="13" clip-path="url(#cB{{it.n}})" filter="url(#rim)"></path><path d="{{it.sh.b}}" fill="none" stroke="{{pal.b3}}" stroke-opacity=".35" stroke-width=".5"></path>
+<path d="{{it.sh.c}}" fill="none" stroke="{{pal.a1}}" stroke-width="8" stroke-opacity=".6" clip-path="url(#cC{{it.n}})" filter="url(#rim)"></path>
+</g>
+</svg>
+</div>
+        </div>
+        <div style="font-size: 17px; font-weight: 600">{{it.name}}</div>
+        <div style="font-size: 14px; line-height: 1.45; color: #a0a0ab">{{it.when}}</div>
+        <div style="font-size: 13px; line-height: 1.45; color: {{pal.label}}">{{it.motion}}</div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["aurora","indigo","ember"],"default":"aurora"},"$preview":{"width":1600,"height":600}}'>
+class Component extends DCLogic {
+
+  // Each state is a set of ribbon parameters that change over time; the ribbons are
+  // rebuilt from them every frame, and a state change blends one set into the next.
+  live(st, ms) {
+    const T = ms / 1000, s = Math.sin;
+    if (st === 'listening') {
+      const p = 0.5 + 0.5 * s(T * 4.4), q = 0.5 + 0.5 * s(T * 4.4 + 1.6);
+      return { A: { cx: 100, cy: 100, rx: 46 + 7 * p, ry: 30 + 5 * p, a0: 195, sweep: 150, w: 16 + 10 * p, amp: 4, freq: 1.5, ph: T * 3 },
+               B: { cx: 100, cy: 100, rx: 46 + 7 * q, ry: 30 + 5 * q, a0: 15, sweep: 150, w: 14 + 10 * q, amp: 4, freq: 1.5, ph: -T * 3 } };
+    }
+    if (st === 'thinking') {
+      const r = T * 150;
+      return { A: { cx: 100, cy: 100, rx: 24, ry: 24, a0: r, sweep: 290, w: 15 + 2 * s(T * 3), amp: 2, freq: 2, ph: T * 4 },
+               B: { cx: 100, cy: 100, rx: 42, ry: 42, a0: 180 - r * 0.8, sweep: 230, w: 11, amp: 3, freq: 2, ph: -T * 3 } };
+    }
+    if (st === 'speaking') {
+      return { A: { cx: 100, cy: 90, rx: 58, ry: 11 + 6 * s(T * 5), a0: 180, sweep: 180, w: 20 + 6 * s(T * 7), amp: 7 + 4 * s(T * 3), freq: 1.5, ph: T * 9 },
+               B: { cx: 100, cy: 113, rx: 52, ry: 10 + 5 * s(T * 6 + 1), a0: 0, sweep: 180, w: 16 + 5 * s(T * 8 + 2), amp: 6, freq: 1.8, ph: -T * 8 } };
+    }
+    if (st === 'clipping') {
+      // scissors: the ribbons become two straight blades crossing at a pivot; they open,
+      // then snap shut, and each snip sheds a sliver that drifts off and fades
+      const cyc = 1.6, u = (T % cyc) / cyc, ez = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+      let open;
+      if (u < 0.6) open = 6 + 34 * ez(u / 0.6);
+      else if (u < 0.72) { const k = (u - 0.6) / 0.12; open = 40 * (1 - k * k); }
+      else open = 6 * ez((u - 0.72) / 0.28);
+      const d2r = Math.PI / 180, px = 82, py = 100, off = 18;
+      const blade = (rot, top, w) => ({ cx: px + off * Math.cos(rot * d2r), cy: py + off * Math.sin(rot * d2r), rx: 60, ry: 6, a0: top ? 200 : 20, sweep: 140, w, amp: 0, freq: 1, ph: 0, rot });
+      const age = ((((u - 0.72) % 1) + 1) % 1) * cyc, life = 0.9, k = Math.min(1, age / life);
+      const C = { cx: 150 + 18 * k, cy: 99 - 32 * k, rx: 8 + 3 * k, ry: 3, a0: 200, sweep: 140, w: age < life ? 9 * (1 - k) : 0, amp: 0, freq: 1, ph: 0, rot: -20 - 70 * k };
+      return { A: blade(-open / 2, true, 16), B: blade(open / 2, false, 14), C };
+    }
+    if (st === 'muted') {
+      return { A: { cx: 100, cy: 98, rx: 24, ry: 6, a0: 180, sweep: 180, w: 13, amp: 0, freq: 1, ph: 0 },
+               B: { cx: 100, cy: 106, rx: 20, ry: 5, a0: 0, sweep: 180, w: 9, amp: 0, freq: 1, ph: 0 } };
+    }
+    return { A: { cx: 100, cy: 98, rx: 40, ry: 34, a0: -30 + 8 * s(T * 0.5), sweep: 250, w: 24 + 3 * s(T * 0.8), amp: 3, freq: 1, ph: T * 0.6 },
+             B: { cx: 116, cy: 122, rx: 36, ry: 13, a0: 190 + 10 * s(T * 0.4), sweep: 160, w: 17 + 2 * s(T), amp: 2, freq: 1, ph: T * 0.7 } };
+  }
+  fold(A) { return Object.assign({}, A, { w: A.w * 0.4, sweep: A.sweep * 0.55, a0: A.a0 + A.sweep * 0.2 }); }
+  blend(a, b, e) {
+    a = Object.assign({ C: this.fold(a.A) }, a);
+    b = Object.assign({ C: this.fold(b.A) }, b);
+    const out = {};
+    for (const k of ['A', 'B', 'C']) {
+      out[k] = {};
+      for (const f of new Set([...Object.keys(a[k]), ...Object.keys(b[k])])) {
+        if (b[k][f] === undefined) { out[k][f] = a[k][f] * (1 - e); continue; }
+        let x = a[k][f] ?? 0, y = b[k][f];
+        if (f === 'a0') x = y + ((((x - y) % 360) + 540) % 360 - 180);
+        out[k][f] = x + (y - x) * e;
+      }
+    }
+    return out;
+  }
+  ribbon(p) {
+    const n = 14, L = [], R = [], d2r = Math.PI / 180, dir = p.sweep < 0 ? -1 : 1;
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, a = (p.a0 + p.sweep * t) * d2r;
+      let x = p.cx + p.rx * Math.cos(a), y = p.cy + p.ry * Math.sin(a);
+      const dx = -p.rx * Math.sin(a) * dir, dy = p.ry * Math.cos(a) * dir, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len, off = p.amp * Math.sin(Math.PI * 2 * p.freq * t + p.ph);
+      x += nx * off; y += ny * off;
+      const hw = (p.w / 2) * (0.45 + 0.55 * Math.sin(Math.PI * t));
+      L.push([x + nx * hw, y + ny * hw]); R.push([x - nx * hw, y - ny * hw]);
+    }
+    let P = L.concat(R.reverse());
+    if (p.rot) {
+      const r = p.rot * d2r, c = Math.cos(r), sn = Math.sin(r);
+      P = P.map(([x, y]) => [p.cx + (x - p.cx) * c - (y - p.cy) * sn, p.cy + (x - p.cx) * sn + (y - p.cy) * c]);
+    }
+    const m = P.length, f = (v) => v.toFixed(1);
+    let d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
+    for (let i = 0; i < m; i++) {
+      const p0 = P[(i - 1 + m) % m], p1 = P[i], p2 = P[(i + 1) % m], p3 = P[(i + 2) % m];
+      d += 'C' + f(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
+    }
+    return d + 'Z';
+  }
+  paths(p) {
+    return { a: this.ribbon(p.A), b: this.ribbon(p.B), c: this.ribbon(p.C || this.fold(p.A)) };
+  }
+  reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  startLoop() {
+    cancelAnimationFrame(this.raf);
+    const tick = () => { this.frame(); if (!this.reduced()) this.raf = requestAnimationFrame(tick); };
+    tick();
+  }
+  componentDidMount() {
+    this.t0 = performance.now();
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.onMotion = () => this.startLoop();
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMotion);
+    this.startLoop();
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMotion);
+  }
+  frame() {
+    const ms = this.reduced() ? 0 : performance.now() - this.t0;
+    this.setState({ shapes: this.keys.map((k) => this.paths(this.live(k, ms))) });
+  }
+  renderVals() {
+    this.keys = ['idle', 'listening', 'thinking', 'speaking', 'clipping', 'muted'];
+    const shapes = this.state.shapes || this.keys.map((k) => this.paths(this.live(k, 0)));
+    const pals = {
+      aurora: { a1: '#f2fffa', a2: '#8ff3cf', a3: '#3fcf9f', aDark: '#0c2a21', b1: '#9b6dff', b2: '#b9a8ff', b3: '#e6f0ff', bDark: '#1b1240', label: '#8ff3cf' },
+      indigo: { a1: '#eef0ff', a2: '#9a9dff', a3: '#5b5ff5', aDark: '#12133d', b1: '#7c3aed', b2: '#a78bfa', b3: '#e9e3ff', bDark: '#1d1240', label: '#9a9dff' },
+      ember: { a1: '#fff6e8', a2: '#ffbf5c', a3: '#ff7a1f', aDark: '#2e1607', b1: '#ff3d5a', b2: '#ff8aa0', b3: '#ffe3ea', bDark: '#33101a', label: '#ffbf5c' },
+    };
+    const pal = pals[this.props.palette] ?? pals.aurora;
+    const states = [
+      { key: 'idle', name: 'Idle', when: 'Waiting for the wake word or a tap on the mic.', motion: 'A loose curl that sways and folds' },
+      { key: 'listening', name: 'Listening', when: 'Mic is open and hearing speech.', motion: 'Opens into two arcs that pulse with your voice' },
+      { key: 'thinking', name: 'Thinking', when: 'Working out what you asked.', motion: 'Winds into a spinning spiral' },
+      { key: 'speaking', name: 'Speaking', when: 'Answering out loud. Talk over it to interrupt.', motion: 'Flattens into two waves that ripple with speech' },
+      { key: 'clipping', name: 'Clipping', when: 'Cutting or trimming a clip for you.', motion: 'Crosses into blades that snip, and the cut sliver floats away' },
+      { key: 'muted', name: 'Muted', when: 'Mic off. Clippy can’t hear anything.', motion: 'Collapses to a still grey sliver' },
+    ];
+    return { pal, states: states.map((it, i) => Object.assign({}, it, { n: i, sh: shapes[i] })) };
+  }
+}
+</script>
+</body>
+</html>
