@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet balance checker</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f4,#141715);--card:light-dark(#fff,#1d211e);--ink:light-dark(#1b211d,#e8ece9);--soft:light-dark(#5b665f,#9ba69f);--line:light-dark(#dce1dd,#303732);--accent:light-dark(#17694a,#6fd0a5);--warn:light-dark(#8a4b00,#f0b86a)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:40px 20px 80px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}p{margin:0 0 16px}.soft{color:var(--soft)}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;background:var(--card);padding:36px 20px;text-align:center;cursor:pointer;margin:24px 0 12px}
+#drop:hover,#drop.over,#drop:focus-within{border-color:var(--accent)}#drop strong{display:block;color:var(--accent);font-size:18px}
+#file{position:absolute;opacity:0;width:1px;height:1px}.busy #drop{opacity:.5;pointer-events:none}
+select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.5}
+#status{margin:24px 0 8px;min-height:24px}#notes{color:var(--warn);padding-left:20px}
+#total{font-size:40px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+#actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}
+.card header{display:flex;justify-content:space-between;gap:16px}.card h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.amount{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.empty .amount{color:var(--soft);font-weight:400}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td{border-top:1px solid var(--line);padding:8px 0 8px 12px;vertical-align:top}
+td:first-child{padding-left:0}.num{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.addr{display:block;color:var(--soft);font-size:12px;overflow-wrap:anywhere}
+.warn{color:var(--warn);margin:12px 0 0;font-size:14px}
+</style>
+</head>
+<body><main>
+<h1>Wallet balance checker</h1>
+<p class="soft">Choose the file with your recovery phrases to see what each wallet holds. The phrases stay on this device. Only public addresses are sent out to look up balances.</p>
+<label id="drop"><input id="file" type="file" accept=".txt,.csv,.tsv,.vcf,.vcard,.md,.json,text/plain,text/csv,text/vcard"><strong>Choose a file</strong><span class="soft">or drop it here. Text, CSV, vCard, or a saved watch list</span></label>
+<label class="soft">Accounts to check in each wallet <select id="accounts"><option>1</option><option selected>5</option><option>10</option><option>20</option></select></label>
+<p id="status" role="status"></p><ul id="notes"></ul>
+<div id="results" hidden>
+<div class="soft">Total</div><div id="total"></div>
+<div id="actions" hidden><button id="again">Check again</button><button id="csv">Save balances (CSV)</button><button id="watch">Save watch list</button>
+<p class="soft">A watch list has only public addresses and keys. Use it next time instead of your phrases. Keep it private: it can't move money, but it shows what you own.</p></div>
+<div id="cards"></div></div>
+</main><script type="module">%SCRIPT%</script></body></html>

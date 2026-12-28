@@ -1,0 +1,7 @@
+node_modules/
+# Never commit wallet files. Test data lives inline in test/.
+*.txt
+*.csv
+*.vcf
+*.vcard
+watch-list*.json
