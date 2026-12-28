@@ -20,7 +20,8 @@ export const EVM_CHAINS = [
   { name: 'Avalanche', symbol: 'AVAX', rpc: ['https://avalanche-c-chain-rpc.publicnode.com', 'https://api.avax.network/ext/bc/C/rpc'],
     tokens: [usdt('0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7'), usdc('0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E')] },
 ];
-const SOL_RPC = ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
+// The official api.mainnet-beta.solana.com refuses browser pages, so it can't be a fallback.
+const SOL_RPC = ['https://solana-rpc.publicnode.com'];
 export const SOL_TOKENS = [
   usdc('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'), usdt('Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'),
 ];
@@ -31,14 +32,22 @@ export const HOSTS = [...EVM_CHAINS.flatMap((c) => c.rpc), ...SOL_RPC, BTC_BATCH
   .map((u) => new URL(u).origin);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function getJson(url, body) {
+async function getJson(url, body, { tries = 3, timeout = 20000 } = {}) {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, {
-      ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer',
-    });
+    let res;
+    try {
+      res = await fetch(url, {
+        ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(timeout), credentials: 'omit', referrerPolicy: 'no-referrer',
+      });
+    } catch (e) {
+      // Rate-limited replies often lack CORS headers, which looks like a network error.
+      if (attempt >= tries - 1) throw e;
+      await sleep(1500 * 2 ** attempt);
+      continue;
+    }
     if (res.ok) return res.json();
-    if ((res.status !== 429 && res.status < 500) || attempt === 2) throw new Error(`HTTP ${res.status}`);
+    if ((res.status !== 429 && res.status < 500) || attempt >= tries - 1) throw new Error(`HTTP ${res.status}`);
     await sleep(1000 * 2 ** attempt);
   }
 }
@@ -76,7 +85,7 @@ async function checkSolana(addresses) {
   ]);
   return firstWorking(SOL_RPC, async (url) => {
     const holdings = [];
-    for (const group of chunk(targets, 100)) {
+    for (const group of chunk(targets, 10)) { // the server's per-request maximum
       const reply = await getJson(url, { jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts',
         params: [group.map((t) => t.account), { encoding: 'jsonParsed' }] });
       const values = reply?.result?.value;
@@ -91,11 +100,16 @@ async function checkSolana(addresses) {
   });
 }
 
+// The batch service is quick but stalls when asked for a lot, so after a failure
+// use the one-address-at-a-time servers for a while instead of waiting on it.
+let batchPausedUntil = 0;
 async function btcLookup(addresses) {
   const out = new Map();
-  for (const group of chunk(addresses, 40)) {
+  for (const group of chunk(addresses, 100)) {
     try {
-      const data = await getJson(`${BTC_BATCH}/balance?cors=true&active=${group.join('%7C')}`);
+      if (Date.now() < batchPausedUntil) throw new Error('Paused');
+      const data = await getJson(`${BTC_BATCH}/balance?cors=true&active=${group.join('%7C')}`, null, { tries: 1, timeout: 8000 })
+        .catch((e) => { batchPausedUntil = Date.now() + 30000; throw e; });
       for (const a of group) {
         if (!Number.isSafeInteger(data[a]?.final_balance)) throw new Error('Unexpected reply');
         out.set(a, { sats: data[a].final_balance, used: data[a].n_tx > 0 });
@@ -114,12 +128,14 @@ async function btcLookup(addresses) {
 }
 
 // Bitcoin wallets use a new address per payment, so keep scanning each branch
-// until 20 unused addresses in a row (the standard gap limit).
+// until 20 unused addresses in a row (the standard gap limit). Change addresses
+// (branch 1) are only used once coins were received, so skip them until then.
 const GAP = 20;
 async function checkBitcoin(accounts) {
   const branches = accounts.flatMap((a) => [0, 1].map((change) => ({ ...a, change, next: 0, lastUsed: -1, sats: 0n })));
   for (;;) {
-    const active = branches.filter((b) => b.next - b.lastUsed - 1 < GAP);
+    const active = branches.filter((b) => b.next - b.lastUsed - 1 < GAP
+      && (b.change === 0 || branches.some((r) => r.purpose === b.purpose && r.change === 0 && r.lastUsed >= 0)));
     if (!active.length) break;
     const batch = active.flatMap((b) => {
       const n = GAP - (b.next - b.lastUsed - 1);

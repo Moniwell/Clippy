@@ -58,14 +58,14 @@ test('amounts keep full precision', () => {
 test('balances: BTC past the first gap, failures surfaced, no phrase sent', async (t) => {
   const w = await deriveWallet({ label: 'a', phrase: A }, 1);
   const x = w.btc.find((b) => b.purpose === 84).xpub;
-  const at15 = btcAddress(x, 84, 0, 15), at30 = btcAddress(x, 84, 0, 30);
+  const at15 = btcAddress(x, 84, 0, 15), at30 = btcAddress(x, 84, 0, 30), change = btcAddress(x, 84, 1, 2);
   const sent = [];
   t.mock.method(globalThis, 'fetch', async (url, o) => {
     sent.push(url + (o.body || ''));
     const body = o.body && JSON.parse(o.body);
     if (url.includes('blockchain.info')) {
       const list = decodeURIComponent(url.split('active=')[1]).split('|');
-      return Response.json(Object.fromEntries(list.map((a) => [a, { final_balance: a === at30 ? 5000 : 0, n_tx: a === at15 || a === at30 ? 1 : 0 }])));
+      return Response.json(Object.fromEntries(list.map((a) => [a, { final_balance: a === at30 ? 5000 : a === change ? 700 : 0, n_tx: [at15, at30, change].includes(a) ? 1 : 0 }])));
     }
     if (url.includes('polygon')) return new Response('', { status: 403 });
     if (url.includes('ethereum-rpc')) return Response.json({ error: 'down' }); // falls back to the second server
@@ -75,6 +75,6 @@ test('balances: BTC past the first gap, failures surfaced, no phrase sent', asyn
   const r = await checkWallet(w);
   assert.deepEqual(r.failed, ['Polygon']);
   assert.deepEqual(r.holdings.map((h) => [h.chain, h.symbol, h.amount]),
-    [['Bitcoin', 'BTC', 5000n], ['Ethereum', 'ETH', 10n ** 18n], ['Solana', 'SOL', 2000000000n], ['Solana', 'USDC', 7000000n]]);
+    [['Bitcoin', 'BTC', 5700n], ['Ethereum', 'ETH', 10n ** 18n], ['Solana', 'SOL', 2000000000n], ['Solana', 'USDC', 7000000n]]);
   assert.doesNotMatch(sent.join(), /abandon|xpub/);
 });
